@@ -271,6 +271,7 @@ private fun MainContent(vm: ObdViewModel, onConnect: (PairedDevice) -> Unit, onG
     val startOnBoot by vm.startOnBoot.collectAsState()
     val overlayAllowed by vm.overlayAllowed.collectAsState()
     val theme by vm.theme.collectAsState()
+    val expert by vm.expert.collectAsState()
     var tab by rememberSaveable { mutableStateOf(homeTab) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -293,6 +294,8 @@ private fun MainContent(vm: ObdViewModel, onConnect: (PairedDevice) -> Unit, onG
                     controlUnits = controlUnits,
                     onReadUnits = vm::readUnits,
                     adapterCheck = (link as? LinkState.Connected)?.adapterCheck,
+                    expert = expert,
+                    onExpert = vm::setExpert,
                 )
                 Tab.Faults -> FaultScreen(
                     state = faults,

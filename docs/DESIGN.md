@@ -50,3 +50,13 @@ Every screen designs these states, not just the happy path:
 - A UI pull request links its screenshots, so the owner sees the design before merging.
 - We take patterns from Tesla/Polestar, Torque Pro, OBDeleven and Car Scanner, but we copy no layout,
   artwork or names from them.
+
+## 8. Plain language first
+Most drivers are not mechanics. Revora wins by being easier to understand than the expert tools, not by showing more numbers.
+- Every value has a plain name, a one-line "what does this mean" text and, where it makes sense, a normal range
+  (`core/Explain.kt`). A unit test fails if a new PID has no explanation or a language misses one.
+- Values are judged with one word next to a coloured dot: Normal, Low, High or Warming up. The word must agree with
+  the dashboard alarms (also unit-tested).
+- The default view groups values by topic (Driving, Engine, Temperatures, Fuel, Electrical, Exhaust). Jargon such as
+  fuel trims, lambda, MAF, Hz, VIN and control-unit tools appears only after the user turns on **Expert mode**.
+- Explanations open on tap, never as a wall of text on screen.

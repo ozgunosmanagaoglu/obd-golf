@@ -403,6 +403,15 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Data screen: technical values (fuel trims, sensor signals, control units) only when this is on. */
+    private val _expert = MutableStateFlow(prefs.getBoolean("expert", false))
+    val expert: StateFlow<Boolean> = _expert.asStateFlow()
+
+    fun setExpert(on: Boolean) {
+        _expert.value = on
+        prefs.edit().putBoolean("expert", on).apply()
+    }
+
     private val _theme = MutableStateFlow(ThemeMode.byId(prefs.getString("theme", null)))
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
