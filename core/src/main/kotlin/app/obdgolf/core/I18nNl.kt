@@ -377,4 +377,5 @@ internal val NL_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Weergave",
     STARTUP to "Automatisch starten",
     HELP to "Hulp & probleemoplossing",
+    DASH_ABOUT to "Wat is dit?",
 )

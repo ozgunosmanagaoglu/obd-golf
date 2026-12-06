@@ -74,4 +74,11 @@ class ExplainTest {
         val topics = Explain.sections(CarData(), expert = false).map { it.topic }
         assertFalse(Topic.EMISSIONS in topics)
     }
+
+    @Test fun everyTopicOffersASimpleDashboardValue() {
+        // The dashboard value picker groups by topic and hides technical values by default.
+        for (topic in Topic.entries) {
+            assertTrue(Metric.all.any { Explain.of(it).let { e -> e.topic == topic && !e.expert } }, "$topic")
+        }
+    }
 }

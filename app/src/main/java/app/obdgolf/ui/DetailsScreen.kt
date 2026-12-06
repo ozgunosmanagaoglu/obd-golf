@@ -39,6 +39,7 @@ import app.obdgolf.UnitsState
 import app.obdgolf.core.AdapterCheck
 import app.obdgolf.core.CarData
 import app.obdgolf.core.Explain
+import app.obdgolf.core.Explainer
 import app.obdgolf.core.InfoRow
 import app.obdgolf.core.Status
 import app.obdgolf.core.Str
@@ -182,14 +183,23 @@ private fun InfoValueRow(row: InfoRow, open: Boolean, onToggle: () -> Unit) {
             )
         }
         AnimatedVisibility(open) {
-            Column(Modifier.padding(top = Space.s), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Text(s(row.explainer.info), color = C.Muted, style = Type.body)
-                row.explainer.normal?.let { r ->
-                    val lo = units.convert(r.start, row.unit).first.fmt(units.decimalsFor(row.unit, row.decimals))
-                    val hi = units.convert(r.endInclusive, row.unit).first.fmt(units.decimalsFor(row.unit, row.decimals))
-                    Text(s(Str.NORMAL_RANGE, "$lo–$hi $unit".trim()), color = C.Text, style = Type.caption)
-                }
-            }
+            ExplainText(row.explainer, row.unit, row.decimals, Modifier.padding(top = Space.s))
+        }
+    }
+}
+
+/** The explanation of a value and its normal range in the user's units. Shared by the Data tab and the dashboard. */
+@Composable
+internal fun ExplainText(explainer: Explainer, metricUnit: String, decimals: Int, modifier: Modifier = Modifier) {
+    val units = LocalUnits.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Text(s(explainer.info), color = C.Muted, style = Type.body)
+        explainer.normal?.let { r ->
+            val dec = units.decimalsFor(metricUnit, decimals)
+            val unit = units.convert(0.0, metricUnit).second
+            val lo = units.convert(r.start, metricUnit).first.fmt(dec)
+            val hi = units.convert(r.endInclusive, metricUnit).first.fmt(dec)
+            Text(s(Str.NORMAL_RANGE, "$lo–$hi $unit".trim()), color = C.Text, style = Type.caption)
         }
     }
 }

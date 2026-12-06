@@ -377,4 +377,5 @@ internal val CS_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Vzhled",
     STARTUP to "Automatické spuštění",
     HELP to "Nápověda a řešení potíží",
+    DASH_ABOUT to "Co to je?",
 )

@@ -386,4 +386,5 @@ internal val TR_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Görünüm",
     STARTUP to "Otomatik başlama",
     HELP to "Yardım ve sorun giderme",
+    DASH_ABOUT to "Bu nedir?",
 )

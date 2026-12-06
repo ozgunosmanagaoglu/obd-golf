@@ -159,6 +159,7 @@ enum class Str(val en: String) {
     GAUGE_HIGH("High"),
     GAUGE_LOW("Low"),
     DASH_EDIT("Edit"),
+    DASH_ABOUT("What is this?"),
     DASH_DONE("Done"),
     DASH_LAYOUT("Layout"),
     DASH_RESET("Reset to layout"),
