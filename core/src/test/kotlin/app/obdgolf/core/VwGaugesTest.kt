@@ -43,6 +43,13 @@ class VwGaugesTest {
         assertNull(Metric.byId("brand:nope"))
     }
 
+    @Test fun everyTileHasAnExplanation() {
+        assertEquals(Str.INFO_BOOST, Explain.of(Metric.Boost).info)
+        assertEquals(Str.INFO_BRAND_GEARBOX_TEMP, Explain.of(Metric.Block(BlockValues.GEARBOX_TEMP)).info)
+        assertEquals(Str.INFO_BRAND_OIL_TEMP, Explain.of(Metric.Block(BlockValues.OIL_TEMP)).info)
+        for (m in Metric.all + Metric.makerSpecific) Explain.of(m)
+    }
+
     @Test fun savedLayoutKeepsVwTiles() {
         val d = Dashboard(Preset.MINIMAL, listOf(DashboardPage(listOf(Gauge(Metric.Boost), Gauge(Metric.Block(BlockValues.GEARBOX_TEMP))))))
         assertEquals(d, DashboardCodec.decode(DashboardCodec.encode(d)))
