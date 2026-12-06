@@ -374,4 +374,7 @@ internal val NL_STRINGS: Map<Str, String> = mapOf(
     INFO_BRAND_OIL_TEMP to "Olietemperatuur uit de motorcomputer. Vermijd hoge toeren tot ze warm is.",
     INFO_BRAND_GEARBOX_TEMP to "Olietemperatuur van de automaat. Die stijgt in de file en bij lange hellingen.",
     LIVE to "Live",
+    APPEARANCE to "Weergave",
+    STARTUP to "Automatisch starten",
+    HELP to "Hulp & probleemoplossing",
 )

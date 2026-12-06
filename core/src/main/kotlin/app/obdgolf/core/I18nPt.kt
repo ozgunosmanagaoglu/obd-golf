@@ -374,4 +374,7 @@ internal val PT_STRINGS: Map<Str, String> = mapOf(
     INFO_BRAND_OIL_TEMP to "Temperatura do óleo lida da central do motor. Evite rotações altas até aquecer.",
     INFO_BRAND_GEARBOX_TEMP to "Temperatura do óleo da caixa automática. Sobe no trânsito lento e em subidas longas.",
     LIVE to "Ao vivo",
+    APPEARANCE to "Aparência",
+    STARTUP to "Início automático",
+    HELP to "Ajuda e resolução de problemas",
 )

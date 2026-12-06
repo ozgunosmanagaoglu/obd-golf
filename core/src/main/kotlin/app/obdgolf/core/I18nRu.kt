@@ -374,4 +374,7 @@ internal val RU_STRINGS: Map<Str, String> = mapOf(
     INFO_BRAND_OIL_TEMP to "Температура масла из блока управления двигателем. До прогрева избегайте высоких оборотов.",
     INFO_BRAND_GEARBOX_TEMP to "Температура масла АКПП. Растёт в пробках и на длинных подъёмах.",
     LIVE to "Онлайн",
+    APPEARANCE to "Внешний вид",
+    STARTUP to "Автозапуск",
+    HELP to "Помощь и устранение неполадок",
 )

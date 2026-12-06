@@ -33,6 +33,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
@@ -216,8 +228,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-internal enum class Tab(val label: Str) {
-    Dashboard(Str.TAB_DASHBOARD), Details(Str.TAB_DATA), Faults(Str.TAB_FAULTS), History(Str.TAB_HISTORY), Connect(Str.CONNECTION)
+internal enum class Tab(val label: Str, val icon: ImageVector) {
+    Dashboard(Str.TAB_DASHBOARD, Icons.Filled.Home),
+    Details(Str.TAB_DATA, Icons.AutoMirrored.Filled.List),
+    Faults(Str.TAB_FAULTS, Icons.Filled.Warning),
+    History(Str.TAB_HISTORY, Icons.Filled.DateRange),
+    /** Connection first, then appearance, start-up and help. */
+    Connect(Str.SETTINGS, Icons.Filled.Settings),
 }
 
 /** Where the app lands after connecting. */
@@ -377,15 +394,19 @@ private fun TabBar(tab: Tab, vertical: Boolean, onSelect: (Tab) -> Unit) {
     val bar = Modifier.padding(10.dp).clip(RoundedCornerShape(22.dp)).background(C.Card).padding(5.dp)
     val item: @Composable (Tab, Modifier) -> Unit = { t, m ->
         val selected = t == tab
-        TextButton(
-            onClick = { onSelect(t) },
-            modifier = m.heightIn(min = 44.dp),
-            shape = RoundedCornerShape(16.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (vertical) 12.dp else 1.dp),
-            colors = ButtonDefaults.textButtonColors(containerColor = if (selected) C.Red else Color.Transparent),
+        val fg = if (selected) C.OnAccent else C.Muted
+        Column(
+            m.heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp))
+                .background(if (selected) C.Red else Color.Transparent)
+                .selectable(selected = selected, role = Role.Tab) { onSelect(t) }
+                .padding(horizontal = if (vertical) 12.dp else 2.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text(s(t.label), color = if (selected) C.OnAccent else C.Text, fontSize = if (vertical) 13.sp else 11.sp,
-                maxLines = 1, softWrap = false, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            Icon(t.icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+            Text(s(t.label), color = if (selected) C.OnAccent else C.Text, fontSize = 12.sp,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
         }
     }
     if (vertical) {
