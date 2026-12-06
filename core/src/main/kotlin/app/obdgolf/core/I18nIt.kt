@@ -377,4 +377,5 @@ internal val IT_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Aspetto",
     STARTUP to "Avvio automatico",
     HELP to "Aiuto e risoluzione dei problemi",
+    DASH_ABOUT to "Che cos'è?",
 )

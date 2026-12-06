@@ -377,4 +377,5 @@ internal val UK_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Вигляд",
     STARTUP to "Автозапуск",
     HELP to "Допомога та усунення несправностей",
+    DASH_ABOUT to "Що це?",
 )
