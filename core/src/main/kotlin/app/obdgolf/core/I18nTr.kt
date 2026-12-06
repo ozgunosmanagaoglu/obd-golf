@@ -46,6 +46,7 @@ internal val TR_STRINGS: Map<Str, String> = mapOf(
     BRAND_DATA_HINT to "Doğrudan motor ve şanzıman beyninden okunur. Bunlar OBD standardında yok, bu yüzden sadece arabanın mantıklı cevap verdiği değerler gösterilir.",
     BRAND_OIL_TEMP to "Motor yağı sıcaklığı",
     BRAND_GEARBOX_TEMP to "Şanzıman yağı sıcaklığı",
+    BOOST to "Turbo basıncı",
     MB_TITLE to "VW ölçüm blokları",
     MB_HINT to "Eski VW grubu araçlar için (yaklaşık 2004–2013). Bir beyin ve grup seç, sonra oku. Okurken canlı değerler bir an durur.",
     MB_UNIT_ENGINE to "Motor",

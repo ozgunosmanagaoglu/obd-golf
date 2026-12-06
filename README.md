@@ -35,6 +35,8 @@ Bağlanınca uygulama arabanın desteklediği PID listesini (0100, 0120, 0140…
 
 **VW ölçüm blokları (eski VW grubu araçlar, yaklaşık 2004–2013, ör. Golf Mk6).** Araç VW grubundansa ve bağlantı CAN 11 bit 500k ise **Veriler** sekmesinde bir kart çıkar: beyin (Motor 01, Şanzıman 02, Klima 08, Gösterge 17) ve grup numarası seçilip **Oku**'ya basılır. Uygulama VW TP2.0 kanalını açar (`ATCAF0`, `ATH1`, 0x200'e kanal isteği), KWP2000 oturumu başlatır (`10 89`), bloğu okur (`21 GG`), kanalı kapatır (`A8`) ve adaptörü normal OBD moduna geri alır. Her değer kendi tip baytıyla birimini söyler; bilinmeyen tipler ham bayt olarak gösterilir. Okuma sırasında canlı değerler bir an durur. Kod `core/Tp20.kt`, demo ve testler için sahte araç `core/Tp20Sim.kt`.
 
+**Gösterge paneli için VW değerleri.** Göstergeyi düzenlerken her arabada **Turbo basıncı** seçilebilir (manifold basıncı eksi dış hava basıncı; sıfırın altı vakum). VW grubu bir araba bağlanınca listeye **Motor yağı sıcaklığı** ve **Şanzıman yağı sıcaklığı** da gelir: yeni araçlarda UDS ile, Golf Mk6 gibi eski araçlarda ölçüm bloklarından (motor grup 134, şanzıman grup 011, ilk alan). Ölçüm blokları sadece bu kutucuklar panelde varsa ve 10 saniyede bir okunur; okurken canlı değerler bir an durur. Gelen değerin birimi °C değilse ya da mantıklı aralıkta değilse kutucuk yanlış sayı yerine "—" gösterir (`core/BlockValue.kt`).
+
 Birimler **Bağlantı → Birimler** bölümünden seçilir: km/h·km ya da mph·mil, °C ya da °F, kPa, bar ya da psi. İlk açılışta telefonun ülkesine göre seçilir (ABD: mph, °F, psi; İngiltere: mph, °C, psi). Uygulama içinde her şey metrik tutulur, sadece gösterim çevrilir.
 
 ## Diller

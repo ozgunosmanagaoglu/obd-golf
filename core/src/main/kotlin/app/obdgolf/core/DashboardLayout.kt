@@ -41,7 +41,45 @@ sealed interface Metric {
         override fun read(d: CarData) = d.extra[pid]
     }
 
+    /**
+     * Boost: manifold pressure (PID 0B) minus outside air pressure (PID 33, or sea level when the car
+     * does not report it). Above zero the turbo is pushing; below zero is vacuum (throttle closed).
+     */
+    data object Boost : Metric {
+        const val SEA_LEVEL_KPA = 101.3
+        val label: Str get() = Str.BOOST
+        override val id = "boost"
+        override val unit = "kPa"
+        override val decimals = 0
+        override val range = -100.0..150.0
+        override fun read(d: CarData): Double? {
+            val map = d.extra[Pid.MAP] ?: return null
+            return map - (d.extra[Pid.BARO] ?: SEA_LEVEL_KPA)
+        }
+    }
+
+    /** A maker-specific value read over UDS (newer VW group cars, see [BrandProfiles]). */
+    data class Brand(val value: BrandValue) : Metric {
+        override val id: String get() = "brand:${value.id}"
+        override val unit: String get() = value.unit
+        override val decimals: Int get() = value.decimals
+        override val range: ClosedFloatingPointRange<Double> get() = TEMP_RANGE
+        override fun read(d: CarData) = d.brand[value]
+    }
+
+    /** A VW measuring-block value (older VW group cars over TP2.0, see [BlockValues]); read every few seconds. */
+    data class Block(val value: BlockValue) : Metric {
+        override val id: String get() = "block:${value.id}"
+        override val unit: String get() = value.expectUnit
+        override val decimals: Int get() = 0
+        override val range: ClosedFloatingPointRange<Double> get() = TEMP_RANGE
+        override fun read(d: CarData) = d.blocks[value]
+    }
+
     companion object {
+        /** Dial scale for oil temperatures. */
+        private val TEMP_RANGE = 40.0..150.0
+
         private val EXTRA_RANGES = mapOf(
             Pid.MAP to 0.0..250.0, Pid.OIL_TEMP to 40.0..150.0, Pid.TIMING_ADVANCE to -10.0..50.0,
             Pid.MAF to 0.0..200.0, Pid.FUEL_RATE to 0.0..30.0, Pid.CATALYST_TEMP_1 to 0.0..900.0,
@@ -51,13 +89,27 @@ sealed interface Metric {
             Pid.FUEL_RAIL_PRESSURE to 0.0..20000.0, Pid.RUN_TIME to 0.0..7200.0,
         )
 
-        fun byId(id: String): Metric? =
-            Core.entries.firstOrNull { it.id == id }
-                ?: id.removePrefix("pid:").takeIf { id.startsWith("pid:") }
-                    ?.let { name -> Pid.entries.firstOrNull { it.name == name } }?.let(::Extra)
+        fun byId(id: String): Metric? = when {
+            id == Boost.id -> Boost
+            id.startsWith("pid:") -> Pid.entries.firstOrNull { it.name == id.removePrefix("pid:") }?.let(::Extra)
+            id.startsWith("brand:") -> BrandProfiles.all.flatMap { it.values }.firstOrNull { it.id == id.removePrefix("brand:") }?.let(::Brand)
+            id.startsWith("block:") -> BlockValues.byId(id.removePrefix("block:"))?.let(::Block)
+            else -> Core.entries.firstOrNull { it.id == id }
+        }
 
-        /** Everything a user can put on the dashboard, core values first. */
-        val all: List<Metric> get() = Core.entries + Pid.EXTRAS.map(::Extra)
+        /** Everything any car can show, core values first: what the picker offers before a car is known. */
+        val all: List<Metric> get() = Core.entries + Boost + Pid.EXTRAS.map(::Extra)
+
+        /** Every maker-specific metric, for tests and saved layouts. */
+        val makerSpecific: List<Metric> get() = BrandProfiles.all.flatMap { it.values }.map(::Brand) + BlockValues.all.map(::Block)
+
+        /**
+         * What the picker offers for the connected car: core values and boost, then the maker values this car
+         * answered ([brand], newer VW group) or the measuring-block values ([blocks], older VW group), then the rest.
+         */
+        fun available(brand: List<BrandValue>, blocks: Boolean): List<Metric> =
+            Core.entries + Boost + brand.map(::Brand) + (if (blocks) BlockValues.all.map(::Block) else emptyList()) +
+                Pid.EXTRAS.map(::Extra)
     }
 }
 
@@ -99,7 +151,13 @@ object Warnings {
         Metric.Core.RPM to 6200.0,
         Metric.Extra(Pid.OIL_TEMP) to 130.0,
         Metric.Extra(Pid.CATALYST_TEMP_1) to 850.0,
-    )
+    ) + Metric.makerSpecific.mapNotNull { m ->
+        when (m) {
+            is Metric.Brand -> m.value.warnAbove
+            is Metric.Block -> m.value.warnAbove
+            else -> null
+        }?.let { m to it }
+    }
     val below: Map<Metric, Double> = mapOf(
         Metric.Core.BATTERY to 11.8,
         Metric.Extra(Pid.FUEL_LEVEL) to 10.0,

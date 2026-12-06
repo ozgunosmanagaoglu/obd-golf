@@ -43,6 +43,7 @@ internal val CS_STRINGS: Map<Str, String> = mapOf(
     BRAND_DATA_HINT to "Čteno přímo z řídicích jednotek motoru a převodovky. Nejsou součástí standardu OBD, proto se zobrazují jen hodnoty, na které vaše auto odpovídá smysluplně.",
     BRAND_OIL_TEMP to "Teplota motorového oleje",
     BRAND_GEARBOX_TEMP to "Teplota oleje převodovky",
+    BOOST to "Plnicí tlak",
     MB_TITLE to "Měřicí bloky VW",
     MB_HINT to "Pro starší auta koncernu VW (asi 2004–2013). Vyberte řídicí jednotku a skupinu a čtěte. Během čtení se živé hodnoty na chvíli zastaví.",
     MB_UNIT_ENGINE to "Motor",

@@ -43,6 +43,7 @@ internal val PT_STRINGS: Map<Str, String> = mapOf(
     BRAND_DATA_HINT to "Lidos diretamente das centralinas do motor e da caixa. Não fazem parte da norma OBD, por isso só são mostrados os valores a que o seu carro responde de forma coerente.",
     BRAND_OIL_TEMP to "Temperatura do óleo do motor",
     BRAND_GEARBOX_TEMP to "Temperatura do óleo da caixa",
+    BOOST to "Pressão do turbo",
     MB_TITLE to "Blocos de medição VW",
     MB_HINT to "Para carros mais antigos do grupo VW (cerca de 2004–2013). Escolha uma centralina e um grupo e leia. Os valores em tempo real param por um momento durante a leitura.",
     MB_UNIT_ENGINE to "Motor",

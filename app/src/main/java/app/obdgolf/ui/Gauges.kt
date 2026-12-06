@@ -53,6 +53,9 @@ import app.obdgolf.core.Str
 fun metricLabel(m: Metric): String = when (m) {
     is Metric.Core -> s(m.label)
     is Metric.Extra -> LocalStrings.current.pid(m.pid)
+    Metric.Boost -> s(Metric.Boost.label)
+    is Metric.Brand -> s(m.value.label)
+    is Metric.Block -> s(m.value.label)
 }
 
 /** Value and unit after the user's unit settings, plus the decimals to show. */

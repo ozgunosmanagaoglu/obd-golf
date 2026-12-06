@@ -19,7 +19,17 @@ class ObdSession(
     private val maxMisses: Int = 6,
     /** Extra PIDs read per slow round. */
     private val extrasPerRound: Int = 4,
+    /** How often dashboard measuring blocks are read; each read pauses live values for about a second. */
+    private val blockEveryMs: Long = 10_000,
 ) {
+
+    /**
+     * What the dashboard shows, set by the app. Those values are read more often than the round-robin
+     * extras: boost (manifold pressure) every loop, other extra PIDs every slow round, VW measuring blocks
+     * every [blockEveryMs]. Changes apply from the next loop.
+     */
+    @Volatile
+    var watched: Set<Metric> = emptySet()
 
     var adapter: AdapterInfo = AdapterInfo()
         private set
@@ -172,6 +182,7 @@ class ObdSession(
         var misses = 0
         var windowStart = System.currentTimeMillis()
         var windowLoops = 0
+        var lastBlocksMs = 0L
 
         // One PID that times out or gets "NO DATA" is skipped; many in a row means the car is gone.
         suspend fun read(pid: Pid, counts: Boolean = true): Double? {
@@ -190,15 +201,37 @@ class ObdSession(
         }
 
         while (currentCoroutineContext().isActive) {
+            val want = watched
+            val boost = Metric.Boost in want
             for (pid in fast) data = data.with(pid, read(pid))
+            if (boost && supported.isSupported(Pid.MAP)) data = data.with(Pid.MAP, read(Pid.MAP, counts = false))
             if (loop % slowEvery == 0) {
                 for (pid in slow) data = data.with(pid, read(pid))
                 data = data.copy(batteryV = runCatching { ElmParser.parseVoltage(ask("ATRV")) }.getOrNull())
-                repeat(minOf(extrasPerRound, extras.size)) {
-                    val pid = extras[nextExtra++ % extras.size]
+                val shown = want.filterIsInstance<Metric.Extra>().map { it.pid }.filter(supported::isKnownSupported) +
+                    (if (boost && supported.isKnownSupported(Pid.BARO)) listOf(Pid.BARO) else emptyList())
+                for (pid in shown) data = data.with(pid, read(pid, counts = false))
+                val rest = extras - shown.toSet()
+                repeat(minOf(extrasPerRound, rest.size)) {
+                    val pid = rest[nextExtra++ % rest.size]
                     data = data.with(pid, read(pid, counts = false))
                 }
                 for (v in brandValues) data = data.with(v, readBrand(v))
+            }
+            val blocks = want.filterIsInstance<Metric.Block>().map { it.value }
+            val now = System.currentTimeMillis()
+            if (blocks.isNotEmpty() && supportsMeasuringBlocks && now - lastBlocksMs >= blockEveryMs) {
+                lastBlocksMs = now
+                for ((key, values) in blocks.groupBy { it.unit to it.group }) {
+                    val block = try {
+                        readMeasuringBlock(key.first.address, key.second)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    for (v in values) data = data.with(v, block?.let(v::pick))
+                }
             }
             loop++
             windowLoops++

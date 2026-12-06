@@ -43,6 +43,7 @@ internal val PL_STRINGS: Map<Str, String> = mapOf(
     BRAND_DATA_HINT to "Odczytywane bezpośrednio ze sterowników silnika i skrzyni biegów. Nie należą do standardu OBD, dlatego pokazujemy tylko wartości, na które Twój samochód odpowiada sensownie.",
     BRAND_OIL_TEMP to "Temperatura oleju silnikowego",
     BRAND_GEARBOX_TEMP to "Temperatura oleju skrzyni biegów",
+    BOOST to "Ciśnienie doładowania",
     MB_TITLE to "Bloki pomiarowe VW",
     MB_HINT to "Dla starszych aut grupy VW (ok. 2004–2013). Wybierz sterownik i grupę, potem odczytaj. Podczas odczytu dane na żywo zatrzymują się na chwilę.",
     MB_UNIT_ENGINE to "Silnik",

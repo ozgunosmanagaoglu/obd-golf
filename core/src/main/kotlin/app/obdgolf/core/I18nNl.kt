@@ -43,6 +43,7 @@ internal val NL_STRINGS: Map<Str, String> = mapOf(
     BRAND_DATA_HINT to "Rechtstreeks uit de regeleenheden van motor en versnellingsbak gelezen. Deze horen niet bij de OBD-standaard, dus alleen waarden waarop je auto zinnig antwoordt worden getoond.",
     BRAND_OIL_TEMP to "Motorolietemperatuur",
     BRAND_GEARBOX_TEMP to "Versnellingsbakolietemperatuur",
+    BOOST to "Turbodruk",
     MB_TITLE to "VW-meetwaardeblokken",
     MB_HINT to "Voor oudere auto’s van de VW-groep (ca. 2004–2013). Kies een regeleenheid en een groep en lees. Live waarden pauzeren even tijdens het lezen.",
     MB_UNIT_ENGINE to "Motor",

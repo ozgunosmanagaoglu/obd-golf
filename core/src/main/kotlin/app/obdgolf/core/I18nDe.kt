@@ -43,6 +43,7 @@ internal val DE_STRINGS: Map<Str, String> = mapOf(
     BRAND_DATA_HINT to "Direkt aus den Steuergeräten von Motor und Getriebe gelesen. Diese Werte gehören nicht zum OBD-Standard, daher werden nur Werte angezeigt, auf die dein Auto sinnvoll antwortet.",
     BRAND_OIL_TEMP to "Motoröltemperatur",
     BRAND_GEARBOX_TEMP to "Getriebeöltemperatur",
+    BOOST to "Ladedruck",
     MB_TITLE to "VW-Messwertblöcke",
     MB_HINT to "Für ältere Autos des VW-Konzerns (ca. 2004–2013). Steuergerät und Gruppe wählen, dann lesen. Beim Lesen pausieren die Live-Werte kurz.",
     MB_UNIT_ENGINE to "Motor",

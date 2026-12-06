@@ -43,6 +43,7 @@ internal val FR_STRINGS: Map<Str, String> = mapOf(
     BRAND_DATA_HINT to "Lues directement dans les calculateurs moteur et boîte. Elles ne font pas partie de la norme OBD : seules les valeurs auxquelles votre voiture répond de façon cohérente sont affichées.",
     BRAND_OIL_TEMP to "Température d’huile moteur",
     BRAND_GEARBOX_TEMP to "Température d’huile de boîte",
+    BOOST to "Pression de suralimentation",
     MB_TITLE to "Blocs de mesure VW",
     MB_HINT to "Pour les anciennes voitures du groupe VW (env. 2004–2013). Choisissez un calculateur et un groupe, puis lisez. Les valeurs en direct s’arrêtent un instant pendant la lecture.",
     MB_UNIT_ENGINE to "Moteur",

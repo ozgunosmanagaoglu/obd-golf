@@ -457,7 +457,7 @@ private fun TileSheet(
 
             Text(s(Str.DASH_PICK_VALUE), style = Type.label, color = C.Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                Metric.all.forEach { m ->
+                (LocalMetrics.current + listOfNotNull(g?.metric)).distinct().forEach { m ->
                     val on = g?.metric == m
                     Text(
                         metricLabel(m),
