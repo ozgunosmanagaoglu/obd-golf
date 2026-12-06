@@ -18,6 +18,7 @@ enum class DtcSeverity(val label: Str, val advice: Str) {
             "P0217", // engine over temperature
             "P0218", // gearbox over temperature
             "P0524", // engine oil pressure too low
+            "P0093", // large fuel leak: fire risk
         )
 
         /**
