@@ -383,4 +383,7 @@ internal val TR_STRINGS: Map<Str, String> = mapOf(
     INFO_BRAND_OIL_TEMP to "Motor beyninden okunan motor yağı sıcaklığı. Isınana kadar yüksek devire çıkma.",
     INFO_BRAND_GEARBOX_TEMP to "Otomatik şanzıman yağının sıcaklığı. Yavaş trafikte ve uzun yokuşlarda yükselir.",
     LIVE to "Canlı",
+    APPEARANCE to "Görünüm",
+    STARTUP to "Otomatik başlama",
+    HELP to "Yardım ve sorun giderme",
 )

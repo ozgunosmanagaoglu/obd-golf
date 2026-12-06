@@ -374,4 +374,7 @@ internal val CS_STRINGS: Map<Str, String> = mapOf(
     INFO_BRAND_OIL_TEMP to "Teplota oleje z řídicí jednotky motoru. Do zahřátí se vyhněte vysokým otáčkám.",
     INFO_BRAND_GEARBOX_TEMP to "Teplota oleje automatické převodovky. Stoupá v pomalém provozu a do dlouhých kopců.",
     LIVE to "Živě",
+    APPEARANCE to "Vzhled",
+    STARTUP to "Automatické spuštění",
+    HELP to "Nápověda a řešení potíží",
 )

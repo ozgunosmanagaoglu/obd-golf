@@ -67,7 +67,7 @@ fun Header(link: LinkState, onLinkClick: () -> Unit) {
         Badge(Brand.BADGE)
         Column(Modifier.padding(start = 10.dp).weight(1f)) {
             Text(Brand.TITLE, color = C.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = 0.7.sp)
-            Text(Brand.SUBTITLE, color = C.Muted, fontSize = 12.sp)
+            Text(Brand.SUBTITLE, color = C.Muted, style = Type.caption)
         }
         LinkChip(link, onLinkClick)
     }
@@ -88,7 +88,7 @@ fun LinkChip(link: LinkState, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatusDot(color)
-        Text(text, color = C.Text, fontSize = 13.sp)
+        Text(text, color = C.Text, style = Type.caption)
     }
 }
 
@@ -135,10 +135,11 @@ fun ConnectScreen(
     onAllowOverlay: () -> Unit = {},
 ) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.l),
+        verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
-        Text(s(Str.CONNECTION), color = C.Text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+        Text(s(Str.SETTINGS), color = C.Text, style = Type.headline)
+        GroupTitle(s(Str.CONNECTION))
 
         Card(Modifier.padding(0.dp)) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,22 +150,22 @@ fun ConnectScreen(
                         Triple(s(if (permissionMissing) Str.PERMISSION_NEEDED else Str.RETRYING), s(link.message), C.Amber)
                     LinkState.Disconnected -> Triple(s(Str.NOT_CONNECTED), s(Str.PICK_ADAPTER), C.Muted)
                 }
-                Text(title, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(sub, color = color, fontSize = 13.sp)
+                Text(title, color = C.Text, style = Type.title)
+                Text(sub, color = color, style = Type.caption)
                 if (permissionMissing) {
                     Button(
                         onClick = onGrantPermission,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Touch.min),
                         colors = ButtonDefaults.buttonColors(containerColor = C.Red),
                     ) {
                         Text(s(Str.ALLOW), color = C.OnAccent, fontWeight = FontWeight.SemiBold)
                     }
                     Text(
                         s(Str.ALLOW_HINT),
-                        color = C.Muted, fontSize = 12.sp,
+                        color = C.Muted, style = Type.caption,
                     )
                 } else if (link !is LinkState.Disconnected) {
-                    OutlinedButton(onClick = onDisconnect, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = onDisconnect, modifier = Modifier.fillMaxWidth().heightIn(min = Touch.min)) {
                         Text(s(Str.DISCONNECT), color = C.Text)
                     }
                 }
@@ -174,13 +175,13 @@ fun ConnectScreen(
         // One adapter type at a time keeps the screen short; most people own one adapter.
         var type by rememberSaveable { mutableStateOf(AdapterType.CLASSIC) }
         Segmented(AdapterType.entries, type, { it.label }) { type = it }
-        Text(s(type.hint), color = C.Muted, fontSize = 12.sp)
+        Text(s(type.hint), color = C.Muted, style = Type.caption)
 
         when (type) {
             AdapterType.CLASSIC -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionLabel(s(Str.CLASSIC_PAIRED), Modifier.weight(1f))
-                    Text(s(Str.REFRESH), color = C.Alarm, fontSize = 13.sp,
+                    Text(s(Str.REFRESH), color = C.Alarm, style = Type.caption,
                         modifier = Modifier.clickable(onClick = onRefresh).padding(8.dp))
                 }
                 Card {
@@ -188,7 +189,7 @@ fun ConnectScreen(
                         !bluetoothReady -> RowItem(s(Str.BT_OFF_OR_DENIED), "", muted = true)
                         devices.isEmpty() -> Text(
                             s(Str.NO_PAIRED),
-                            color = C.Muted, fontSize = 14.sp, modifier = Modifier.padding(16.dp),
+                            color = C.Muted, style = Type.body, modifier = Modifier.padding(Space.l),
                         )
                         else -> devices.forEachIndexed { i, dev ->
                             if (i > 0) HorizontalDivider(color = C.Divider)
@@ -196,11 +197,11 @@ fun ConnectScreen(
                                 Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onConnect(dev) }.padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(dev.name, color = C.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                                Text(dev.name, color = C.Text, style = Type.body, modifier = Modifier.weight(1f))
                                 val current = (link as? LinkState.Connected)?.name == dev.name
                                 Text(
                                     when { current -> s(Str.CONNECTED); dev.looksLikeObd -> s(Str.CONNECT); else -> s(Str.NOT_OBD) },
-                                    color = if (current) C.Green else C.Muted, fontSize = 13.sp,
+                                    color = if (current) C.Green else C.Muted, style = Type.caption,
                                 )
                             }
                         }
@@ -210,14 +211,14 @@ fun ConnectScreen(
             AdapterType.BLE -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionLabel(s(Str.BLE_ADAPTER), Modifier.weight(1f))
-                    Text(if (bleScanning) s(Str.SEARCHING) else s(Str.SEARCH), color = C.Alarm, fontSize = 13.sp,
+                    Text(if (bleScanning) s(Str.SEARCHING) else s(Str.SEARCH), color = C.Alarm, style = Type.caption,
                         modifier = Modifier.clickable(enabled = !bleScanning, onClick = onScanBle).padding(8.dp))
                 }
                 Card {
                     if (bleDevices.isEmpty()) {
                         Text(
                             bleStatus?.let { s(it) } ?: s(Str.BLE_INTRO, s(Str.SEARCH)),
-                            color = C.Muted, fontSize = 14.sp, modifier = Modifier.padding(16.dp),
+                            color = C.Muted, style = Type.body, modifier = Modifier.padding(Space.l),
                         )
                     } else {
                         bleDevices.forEachIndexed { i, dev ->
@@ -226,17 +227,17 @@ fun ConnectScreen(
                                 Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onConnectBle(dev) }.padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(dev.name, color = C.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                                Text(dev.name, color = C.Text, style = Type.body, modifier = Modifier.weight(1f))
                                 val current = (link as? LinkState.Connected)?.name == dev.name
                                 Text(
                                     when { current -> s(Str.CONNECTED); dev.looksLikeObd -> s(Str.CONNECT); else -> s(Str.NOT_OBD) },
-                                    color = if (current) C.Green else C.Muted, fontSize = 13.sp,
+                                    color = if (current) C.Green else C.Muted, style = Type.caption,
                                 )
                             }
                         }
                         bleStatus?.let {
                             HorizontalDivider(color = C.Divider)
-                            Text(s(it), color = C.Muted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                            Text(s(it), color = C.Muted, style = Type.caption, modifier = Modifier.padding(Space.l))
                         }
                     }
                 }
@@ -244,10 +245,10 @@ fun ConnectScreen(
             AdapterType.WIFI -> {
                 SectionLabel(s(Str.WIFI_ADAPTER))
                 Card {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             s(Str.WIFI_INTRO),
-                            color = C.Muted, fontSize = 13.sp,
+                            color = C.Muted, style = Type.caption,
                         )
                         var text by remember(wifiAddress) { mutableStateOf(wifiAddress.toString()) }
                         val parsed = WifiAddress.parse(text)
@@ -268,7 +269,7 @@ fun ConnectScreen(
                         Button(
                             onClick = { parsed?.let(onConnectWifi) },
                             enabled = parsed != null,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = Touch.min),
                             colors = ButtonDefaults.buttonColors(containerColor = C.Red),
                         ) {
                             Text(s(Str.WIFI_CONNECT), color = C.OnAccent, fontWeight = FontWeight.SemiBold)
@@ -278,24 +279,7 @@ fun ConnectScreen(
             }
         }
 
-        SectionLabel(s(Str.SETTINGS))
-        Card {
-            ToggleRow(s(Str.AUTO_CONNECT), autoConnect, onAutoConnect)
-            HorizontalDivider(color = C.Divider)
-            ToggleRow(s(Str.DEMO_MODE), demo, onDemo)
-            HorizontalDivider(color = C.Divider)
-            ToggleRow(s(Str.BOOT_START), startOnBoot, onStartOnBoot)
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(s(Str.BOOT_HINT), color = C.Muted, fontSize = 13.sp)
-                if (startOnBoot && !overlayAllowed) {
-                    Text(s(Str.BOOT_NEEDS_OVERLAY), color = C.Amber, fontSize = 13.sp)
-                    OutlinedButton(onClick = onAllowOverlay, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(s(Str.BOOT_ALLOW), color = C.Text)
-                    }
-                }
-            }
-        }
-
+        GroupTitle(s(Str.APPEARANCE))
         SectionLabel(s(Str.LANGUAGE))
         LanguagePicker(language, onLanguage)
 
@@ -305,42 +289,61 @@ fun ConnectScreen(
 
         SectionLabel(s(Str.UNITS))
         Card {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(s(Str.SPEED_DISTANCE), color = C.Muted, fontSize = 13.sp)
+            Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                Text(s(Str.SPEED_DISTANCE), color = C.Muted, style = Type.caption)
                 Segmented(SpeedUnit.entries, units.speed, { it.label }) { onUnits(units.copy(speed = it)) }
-                Text(s(Str.TEMPERATURE), color = C.Muted, fontSize = 13.sp)
+                Text(s(Str.TEMPERATURE), color = C.Muted, style = Type.caption)
                 Segmented(TempUnit.entries, units.temp, { it.label }) { onUnits(units.copy(temp = it)) }
-                Text(s(Str.PRESSURE), color = C.Muted, fontSize = 13.sp)
+                Text(s(Str.PRESSURE), color = C.Muted, style = Type.caption)
                 Segmented(PressureUnit.entries, units.pressure, { it.label }) { onUnits(units.copy(pressure = it)) }
             }
         }
 
-        SectionLabel(s(Str.BG_TITLE))
+        GroupTitle(s(Str.STARTUP))
         Card {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(s(if (batteryUnrestricted) Str.BG_OK else Str.BG_HINT), color = C.Muted, fontSize = 13.sp)
+            ToggleRow(s(Str.AUTO_CONNECT), autoConnect, onAutoConnect)
+            HorizontalDivider(color = C.Divider)
+            ToggleRow(s(Str.BOOT_START), startOnBoot, onStartOnBoot)
+            Column(Modifier.padding(start = Space.l, end = Space.l, bottom = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                Text(s(Str.BOOT_HINT), color = C.Muted, style = Type.caption)
+                if (startOnBoot && !overlayAllowed) {
+                    Text(s(Str.BOOT_NEEDS_OVERLAY), color = C.Amber, style = Type.caption)
+                    OutlinedButton(onClick = onAllowOverlay, modifier = Modifier.fillMaxWidth().heightIn(min = Touch.min)) {
+                        Text(s(Str.BOOT_ALLOW), color = C.Text)
+                    }
+                }
+            }
+            HorizontalDivider(color = C.Divider)
+            Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                Text(s(Str.BG_TITLE), color = C.Text, style = Type.body)
+                Text(s(if (batteryUnrestricted) Str.BG_OK else Str.BG_HINT), color = C.Muted, style = Type.caption)
                 if (!batteryUnrestricted) {
-                    OutlinedButton(onClick = onOpenBattery, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = onOpenBattery, modifier = Modifier.fillMaxWidth().heightIn(min = Touch.min)) {
                         Text(s(Str.BG_OPEN), color = C.Text)
                     }
                 }
             }
         }
 
-        SectionLabel(s(Str.ADAPTER_LOG))
+        GroupTitle(s(Str.HELP))
         Card {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    s(Str.ADAPTER_LOG_HINT),
-                    color = C.Muted, fontSize = 13.sp,
-                )
-                OutlinedButton(onClick = onShareLog, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            ToggleRow(s(Str.DEMO_MODE), demo, onDemo)
+            HorizontalDivider(color = C.Divider)
+            Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                Text(s(Str.ADAPTER_LOG), color = C.Text, style = Type.body)
+                Text(s(Str.ADAPTER_LOG_HINT), color = C.Muted, style = Type.caption)
+                OutlinedButton(onClick = onShareLog, modifier = Modifier.fillMaxWidth().heightIn(min = Touch.min)) {
                     Text(s(Str.SHARE_LOG), color = C.Text)
                 }
             }
         }
     }
 }
+
+/** A group heading on the settings screen: bigger than [SectionLabel], so the page reads as a few clear blocks. */
+@Composable
+private fun GroupTitle(text: String) =
+    Text(text, color = C.Text, style = Type.title, modifier = Modifier.padding(top = Space.l))
 
 /** Phone language first, then every language we ship, each in its own name. Wraps on narrow screens. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -356,7 +359,7 @@ private fun LanguagePicker(selected: Lang?, onSelect: (Lang?) -> Unit) = Card {
             Text(
                 lang?.nativeName ?: s(Str.LANGUAGE_SYSTEM),
                 color = if (on) C.OnAccent else C.Muted,
-                fontSize = 13.sp,
+                style = Type.caption,
                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp))
                     .background(if (on) C.Red else Color.Transparent)
@@ -377,7 +380,7 @@ internal fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, 
         Text(
             label(t),
             color = if (on) C.OnAccent else C.Muted,
-            fontSize = 13.sp,
+            style = Type.caption,
             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
@@ -392,7 +395,7 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(label, color = C.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+    Text(label, color = C.Text, style = Type.body, modifier = Modifier.weight(1f))
     Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = C.Red))
 }
 

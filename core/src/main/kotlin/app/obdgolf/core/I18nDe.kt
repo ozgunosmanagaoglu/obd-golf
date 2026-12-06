@@ -374,4 +374,7 @@ internal val DE_STRINGS: Map<Str, String> = mapOf(
     INFO_BRAND_OIL_TEMP to "Motoröltemperatur aus dem Motorsteuergerät. Bis sie warm ist, hohe Drehzahlen meiden.",
     INFO_BRAND_GEARBOX_TEMP to "Öltemperatur des Automatikgetriebes. Sie steigt im Stau und an langen Steigungen.",
     LIVE to "Live",
+    APPEARANCE to "Darstellung",
+    STARTUP to "Automatisch starten",
+    HELP to "Hilfe & Fehlersuche",
 )
