@@ -67,7 +67,7 @@ abstract class ScreenshotTest(private val device: String, private val lang: Lang
     private val data = CarData(
         rpm = 2150.0, speedKmh = 72.0, coolantC = 89.0, intakeC = 31.0, ambientC = 6.0,
         loadPct = 38.0, throttlePct = 17.0, batteryV = 14.1, refreshHz = 6.2,
-        extra = mapOf(Pid.FUEL_LEVEL to 64.0, Pid.MAP to 112.0, Pid.TIMING_ADVANCE to 18.5, Pid.OIL_TEMP to 94.0),
+        extra = mapOf(Pid.FUEL_LEVEL to 64.0, Pid.MAP to 112.0, Pid.TIMING_ADVANCE to 18.5, Pid.OIL_TEMP to 94.0, Pid.FUEL_RATE to 6.4, Pid.LONG_FUEL_TRIM_1 to 2.3),
     )
     private val link = LinkState.Connected("V-LINK", "ELM327 v2.3 · CAN 11 bit 500k")
     private val vehicle = VehicleInfo("WVWZZZ1KZBP000000", "Volkswagen", MakerGroup.VAG, 2011)
@@ -137,9 +137,21 @@ abstract class ScreenshotTest(private val device: String, private val lang: Lang
         ) }
     }
 
-    @Test fun details() = shot("2-details") {
+    @Test fun detailsSimple() = shot("2-details-simple") {
+        AppFrame(Tab.Details, {}) { DetailsScreen(data, vehicle, link.adapterVersion, measuring = true, initiallyOpen = "coolant") }
+    }
+    @Test fun detailsSimpleCold() = shot("2-details-simple-cold") {
+        AppFrame(Tab.Details, {}) {
+            DetailsScreen(data.copy(coolantC = 42.0, batteryV = 11.5), vehicle, link.adapterVersion, initiallyOpen = "battery")
+        }
+    }
+    @Test fun detailsSimpleBigFont() = shot("2-details-simple-font-1.3x", fontScale = 1.3f) {
+        AppFrame(Tab.Details, {}) { DetailsScreen(data, vehicle, link.adapterVersion, initiallyOpen = "coolant") }
+    }
+
+    @Test fun details() = shot("2-details-expert") {
         AppFrame(Tab.Details, {}) { DetailsScreen(
-            data, vehicle, link.adapterVersion, measuring = true,
+            data, vehicle, link.adapterVersion, measuring = true, expert = true,
             controlUnits = UnitsState.Done(listOf(
                 UnitInfo(ControlUnit.ENGINE, UnitInfo.Protocol.KWP2000, "03C906027BH", systemName = "1.4l R4/4V TFSI  0010"),
                 UnitInfo(ControlUnit.CENTRAL_ELECTRICS, UnitInfo.Protocol.UDS, "5K0937087AC", "0507",
