@@ -19,6 +19,11 @@ import app.obdgolf.core.UnitInfo
 import app.obdgolf.core.Dashboard
 import app.obdgolf.core.Metric
 import app.obdgolf.core.Preset
+import app.obdgolf.core.BlockValues
+import app.obdgolf.core.DashboardPage
+import app.obdgolf.core.Gauge
+import app.obdgolf.core.GaugeSize
+import app.obdgolf.core.GaugeStyle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import app.obdgolf.ui.ThemeMode
@@ -67,13 +72,17 @@ abstract class ScreenshotTest(private val device: String, private val lang: Lang
     private val data = CarData(
         rpm = 2150.0, speedKmh = 72.0, coolantC = 89.0, intakeC = 31.0, ambientC = 6.0,
         loadPct = 38.0, throttlePct = 17.0, batteryV = 14.1, refreshHz = 6.2,
-        extra = mapOf(Pid.FUEL_LEVEL to 64.0, Pid.MAP to 112.0, Pid.TIMING_ADVANCE to 18.5, Pid.OIL_TEMP to 94.0, Pid.FUEL_RATE to 6.4, Pid.LONG_FUEL_TRIM_1 to 2.3),
+        extra = mapOf(
+            Pid.FUEL_LEVEL to 64.0, Pid.MAP to 112.0, Pid.BARO to 99.0, Pid.TIMING_ADVANCE to 18.5, Pid.OIL_TEMP to 94.0,
+            Pid.FUEL_RATE to 6.4, Pid.LONG_FUEL_TRIM_1 to 2.3,
+        ),
+        blocks = mapOf(BlockValues.OIL_TEMP to 97.0, BlockValues.GEARBOX_TEMP to 71.0),
     )
     private val link = LinkState.Connected("V-LINK", "ELM327 v2.3 · CAN 11 bit 500k")
     private val vehicle = VehicleInfo("WVWZZZ1KZBP000000", "Volkswagen", MakerGroup.VAG, 2011)
 
     /** A minute of made-up but plausible history, so graph tiles show a line. */
-    private val history: Map<String, List<Double>> = Metric.all.associate { m ->
+    private val history: Map<String, List<Double>> = (Metric.all + Metric.makerSpecific).associate { m ->
         val now = m.read(data) ?: ((m.range.start + m.range.endInclusive) / 2)
         val span = (m.range.endInclusive - m.range.start) * 0.08
         m.id to List(60) { i -> now + span * sin(i / 6.0) - span * (60 - i) / 120.0 }
@@ -116,6 +125,15 @@ abstract class ScreenshotTest(private val device: String, private val lang: Lang
     @Test fun eco2() = shot("1-eco-p2") { Dash(Preset.ECO.page(1)) }
     @Test fun diagnostic() = shot("1-diagnostic") { Dash(Preset.DIAGNOSTIC.dashboard) }
     @Test fun diagnostic2() = shot("1-diagnostic-p2") { Dash(Preset.DIAGNOSTIC.page(1)) }
+
+    /** Faz 5.5: boost plus the Golf Mk6's oil and DSG temperatures from measuring blocks. */
+    @Test fun vwTiles() = shot("1-vw-tiles") {
+        Dash(Dashboard(Preset.SPORT, listOf(DashboardPage(listOf(
+            Gauge(Metric.Boost, GaugeStyle.ARC, GaugeSize.S2X2),
+            Gauge(Metric.Block(BlockValues.OIL_TEMP), GaugeStyle.BAR),
+            Gauge(Metric.Block(BlockValues.GEARBOX_TEMP), GaugeStyle.BAR),
+        )))))
+    }
 
     @Test fun warning() = shot("1-state-warning") {
         Dash(Preset.MINIMAL.dashboard, data.copy(coolantC = 109.0, batteryV = 11.4))

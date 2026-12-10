@@ -46,6 +46,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.obdgolf.core.Dashboard
 import app.obdgolf.core.DashboardCodec
+import app.obdgolf.core.Metric
 import app.obdgolf.core.MetricHistory
 import app.obdgolf.ui.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
@@ -427,7 +428,14 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
     fun setDashboard(d: Dashboard) {
         _dashboard.value = d
         prefs.edit().putString("dashboard", DashboardCodec.encode(d)).apply()
+        session?.watched = shownMetrics()
     }
+
+    private fun shownMetrics(): Set<Metric> = _dashboard.value.pages.flatMap { p -> p.gauges.map { it.metric } }.toSet()
+
+    private val _metrics = MutableStateFlow(Metric.all)
+    /** What the tile picker offers; VW values appear once a car that has them was connected. */
+    val metrics: StateFlow<List<Metric>> = _metrics.asStateFlow()
 
     private val metricHistory = MetricHistory()
     private val _history = MutableStateFlow<Map<String, List<Double>>>(emptyMap())
@@ -524,6 +532,8 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
                     s.adapter.check?.let { log.note(it.logLine()) }
                     _vehicle.value = s.vehicle
                     _measuring.value = s.supportsMeasuringBlocks
+                    _metrics.value = Metric.available(s.brandValues, s.supportsMeasuringBlocks)
+                    s.watched = shownMetrics()
                     if (s.brandValues.isNotEmpty()) log.note("Maker values: " + s.brandValues.joinToString(" "))
                     s.vehicle?.let { log.note("Vehicle: ${it.label}, VIN ${ElmLog.maskVin(it.vin)}") }
                     log.note("Live requests to ${s.homeHeader}" + (if (s.singleReply) ", one reply each" else "") +

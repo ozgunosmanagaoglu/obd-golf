@@ -131,6 +131,7 @@ enum class Str(val en: String) {
     BRAND_DATA_HINT("Read straight from the engine and gearbox control units. These are not part of the OBD standard, so only values your car answers sensibly are shown."),
     BRAND_OIL_TEMP("Engine oil temperature"),
     BRAND_GEARBOX_TEMP("Gearbox oil temperature"),
+    BOOST("Boost pressure"),
     MB_TITLE("VW measuring blocks"),
     MB_HINT("For older VW group cars (about 2004–2013). Pick a control unit and a group, then read. Live values pause for a moment while reading."),
     MB_UNIT_ENGINE("Engine"),
@@ -479,6 +480,7 @@ enum class Str(val en: String) {
     INFO_ACTUAL_TORQUE("Pulling power the engine is actually delivering, as a share of its maximum."),
     INFO_BRAND_OIL_TEMP("Engine oil temperature, read from the engine computer. Avoid high revs until it is warm."),
     INFO_BRAND_GEARBOX_TEMP("Temperature of the automatic gearbox oil. It rises in slow traffic and on long climbs."),
+    INFO_BOOST("Extra pressure from the turbo: intake pressure minus outside air pressure. Below zero is vacuum (foot off the gas)."),
     ;
 
     /** The {0}, {1}… placeholders this text uses. */

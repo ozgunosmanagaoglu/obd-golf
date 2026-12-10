@@ -78,6 +78,7 @@ import app.obdgolf.ui.FaultScreen
 import app.obdgolf.ui.SplashScreen
 import app.obdgolf.ui.HistoryScreen
 import app.obdgolf.ui.LocalStrings
+import app.obdgolf.ui.LocalMetrics
 import app.obdgolf.ui.LocalUnits
 import app.obdgolf.ui.s
 import app.obdgolf.core.Msg
@@ -292,7 +293,8 @@ private fun MainContent(vm: ObdViewModel, onConnect: (PairedDevice) -> Unit, onG
     var tab by rememberSaveable { mutableStateOf(homeTab) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    CompositionLocalProvider(LocalUnits provides units) {
+    val metrics by vm.metrics.collectAsState()
+    CompositionLocalProvider(LocalUnits provides units, LocalMetrics provides metrics) {
     Box(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
         val carMode = landscape && tab == Tab.Dashboard
         ImmersiveWhile(carMode)

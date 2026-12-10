@@ -19,6 +19,8 @@ class BrandValue(
     val decimals: Int = 0,
     /** A reply outside this range means this car uses the identifier for something else: hidden. */
     val range: ClosedFloatingPointRange<Double>,
+    /** Default dashboard warning, metric; null for none. */
+    val warnAbove: Double? = null,
     val parse: (IntArray) -> Double,
 ) {
     val request: String get() = "22$did"
@@ -38,10 +40,10 @@ object BrandProfiles {
     val VAG = BrandProfile(
         MakerGroup.VAG,
         listOf(
-            BrandValue("vag.oil_temp", Str.BRAND_OIL_TEMP, "7E0", "11BE", 2, "°C", 1, -40.0..180.0) {
+            BrandValue("vag.oil_temp", Str.BRAND_OIL_TEMP, "7E0", "11BE", 2, "°C", 1, -40.0..180.0, warnAbove = 130.0) {
                 (it[0] * 256 + it[1] - 2731) / 10.0
             },
-            BrandValue("vag.gearbox_temp", Str.BRAND_GEARBOX_TEMP, "7E1", "2104", 1, "°C", 0, -40.0..160.0) {
+            BrandValue("vag.gearbox_temp", Str.BRAND_GEARBOX_TEMP, "7E1", "2104", 1, "°C", 0, -40.0..160.0, warnAbove = 120.0) {
                 it[0].toDouble()
             },
         ),

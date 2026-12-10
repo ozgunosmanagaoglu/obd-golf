@@ -15,7 +15,11 @@ data class CarData(
     val extra: Map<Pid, Double> = emptyMap(),
     /** Maker-specific values (e.g. VW group oil temperature) the car answered while connecting. */
     val brand: Map<BrandValue, Double> = emptyMap(),
+    /** VW measuring-block values the dashboard asked for (older VW group cars, see [BlockValues]). */
+    val blocks: Map<BlockValue, Double> = emptyMap(),
 ) {
+    fun with(value: BlockValue, v: Double?): CarData = copy(blocks = if (v == null) blocks - value else blocks + (value to v))
+
     fun with(value: BrandValue, v: Double?): CarData = copy(brand = if (v == null) brand - value else brand + (value to v))
 
     fun with(pid: Pid, value: Double?): CarData = when (pid) {

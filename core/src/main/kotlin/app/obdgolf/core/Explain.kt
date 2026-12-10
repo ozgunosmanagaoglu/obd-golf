@@ -122,7 +122,14 @@ object Explain {
         Metric.Core.BATTERY -> battery
         is Metric.Core -> of(metric.pid)
         is Metric.Extra -> of(metric.pid)
+        Metric.Boost -> boost
+        is Metric.Brand -> of(metric.value)
+        // Same value as the UDS one on newer cars, read from a measuring block instead.
+        is Metric.Block -> byBrand[metric.value.id.replace("pq.", "vag.")] ?: brandFallback
     }
+
+    /** Boost is computed from manifold and outside pressure; normal up to about 1.5 bar over outside. */
+    val boost = Explainer(Topic.ENGINE, Str.INFO_BOOST)
 
     /** True for every PID, so a new PID without an explanation fails the unit test, not the user. */
     fun covers(pid: Pid): Boolean = pid in byPid

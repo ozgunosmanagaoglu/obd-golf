@@ -55,6 +55,8 @@ class DemoElmIo(private val clock: () -> Long = System::currentTimeMillis) : Elm
         return when (unit to group) {
             // rpm (0.2·a·b), coolant (a·(b−100)·0.1), lambda control (a·(b−128)/128 %), status bits
             0x01 to 1 -> intArrayOf(0x01, 0xC8, (rpm / 40).roundToInt().coerceIn(0, 255), 0x05, 0x0A, (warm + 100).roundToInt(), 0x14, 0x64, 0x83, 0x10, 0x00, 0x24)
+            // Engine oil temperature (a·(b−100)·0.1), then three more values as in group 134
+            0x01 to 134 -> intArrayOf(0x05, 0x0A, (min(95.0, 30 + t * 1.5) + 100).roundToInt(), 0x05, 0x0A, 160, 0x05, 0x0A, 125, 0x08, 0x0A, 0x00)
             // DSG oil temperature (b − a)
             0x02 to 11 -> intArrayOf(0x1A, 0x00, min(80.0, 22 + t).roundToInt(), 0x08, 0x0A, 0x00, 0x08, 0x0A, 0x00, 0x08, 0x0A, 0x00)
             // Climate: outside temperature, then the fan

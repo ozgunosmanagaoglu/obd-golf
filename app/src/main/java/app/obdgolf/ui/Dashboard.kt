@@ -493,7 +493,7 @@ private fun TileSheet(
                 Switch(technical, { technical = it }, colors = SwitchDefaults.colors(checkedTrackColor = C.Red))
             }
             Topic.entries.forEach { topic ->
-                val metrics = Metric.all.filter { m -> Explain.of(m).let { it.topic == topic && (technical || !it.expert) } }
+                val metrics = (LocalMetrics.current + listOfNotNull(g?.metric)).distinct().filter { m -> Explain.of(m).let { it.topic == topic && (technical || !it.expert) } }
                 if (metrics.isEmpty()) return@forEach
                 SectionLabel(s(topic.label))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
