@@ -73,6 +73,8 @@ import app.obdgolf.LinkState
 import app.obdgolf.core.Alarm
 import app.obdgolf.core.CarData
 import app.obdgolf.core.Dashboard
+import app.obdgolf.core.Explain
+import app.obdgolf.core.Topic
 import app.obdgolf.core.DashboardPage
 import app.obdgolf.core.Gauge
 import app.obdgolf.core.GaugeSize
@@ -105,6 +107,8 @@ fun DashboardScreen(
     var editing by rememberSaveable { mutableStateOf(startEditing) }
     // (page, tile) being edited in the sheet; tile -1 means "add a tile to this page".
     var sheet by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Tile tapped outside edit mode: shows what the value means.
+    var about by remember { mutableStateOf<Metric?>(null) }
     val pager = rememberPagerState { dash.pages.size }
     val scope = rememberCoroutineScope()
     val alarms = dash.alarms(d)
@@ -140,6 +144,7 @@ fun DashboardScreen(
                 page, d, history, editing, carScreen,
                 onMove = { from, to -> onChange(dash.updatePage(i) { it.move(from, to - from) }) },
                 onTileClick = { t -> sheet = i to t },
+                onInfo = { t -> about = page.gauges.getOrNull(t)?.metric },
                 onAddTile = { sheet = i to -1 },
             )
         }
@@ -152,6 +157,30 @@ fun DashboardScreen(
             onPicked = { newIndex -> sheet = p to newIndex },
             onDismiss = { sheet = null },
         )
+    }
+    about?.let { m -> AboutSheet(m, d) { about = null } }
+}
+
+/** Tap on a tile (not editing): what the value means, whether it is normal, and its normal range. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AboutSheet(m: Metric, d: CarData, onDismiss: () -> Unit) {
+    val e = Explain.of(m)
+    val u = LocalUnits.current
+    val (v, unit) = m.read(d)?.let { u.convert(it, m.unit) } ?: (null to u.convert(0.0, m.unit).second)
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.Raised) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Space.xl).padding(bottom = Space.xxl),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
+        ) {
+            Text(metricLabel(m), style = Type.headline, color = C.Text)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+                Text(listOfNotNull(v.fmt(u.decimalsFor(m.unit, m.decimals)), unit.takeIf { v != null && it.isNotEmpty() }).joinToString(" "),
+                    style = Type.value, color = if (v == null) C.Dim else C.Text)
+                e.status(m.read(d))?.let { StatusTag(it) }
+            }
+            ExplainText(e, m.unit, m.decimals)
+        }
     }
 }
 
@@ -257,6 +286,7 @@ private fun DashPage(
     carScreen: Boolean,
     onMove: (Int, Int) -> Unit,
     onTileClick: (Int) -> Unit,
+    onInfo: (Int) -> Unit,
     onAddTile: () -> Unit,
 ) {
     if (page.gauges.isEmpty()) {
@@ -324,7 +354,7 @@ private fun DashPage(
                                             )
                                         }
                                         .clickable(onClickLabel = strings[Str.DASH_EDIT]) { onTileClick(i) }
-                                    else Modifier
+                                    else Modifier.clickable(onClickLabel = strings[Str.DASH_ABOUT]) { onInfo(i) }
                                 ),
                         ) {
                             GaugeTile(g, d, history[g.metric.id].orEmpty(), Modifier.fillMaxSize(), carScreen)
@@ -456,23 +486,34 @@ private fun TileSheet(
             }
 
             Text(s(Str.DASH_PICK_VALUE), style = Type.label, color = C.Muted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                (LocalMetrics.current + listOfNotNull(g?.metric)).distinct().forEach { m ->
-                    val on = g?.metric == m
-                    Text(
-                        metricLabel(m),
-                        style = Type.label,
-                        color = if (on) C.OnAccent else C.Text,
-                        modifier = Modifier.clip(RoundedCornerShape(Radius.chip))
-                            .background(if (on) C.Red else C.Card)
-                            .clickable {
-                                if (g == null) {
-                                    set { it.add(Gauge(m)) }
-                                    onPicked(page.gauges.size)
-                                } else set { it.replace(tile, g.copy(metric = m, alarmAbove = null, alarmBelow = null)) }
-                            }
-                            .heightIn(min = Touch.min).padding(horizontal = Space.m, vertical = 14.dp),
-                    )
+            // Grouped by topic like the Data tab; technical values only on request (or when one is already picked).
+            var technical by rememberSaveable { mutableStateOf(g?.let { Explain.of(it.metric).expert } ?: false) }
+            Row(Modifier.fillMaxWidth().heightIn(min = Touch.min), verticalAlignment = Alignment.CenterVertically) {
+                Text(s(Str.EXPERT_MODE), style = Type.body, color = C.Text, modifier = Modifier.weight(1f))
+                Switch(technical, { technical = it }, colors = SwitchDefaults.colors(checkedTrackColor = C.Red))
+            }
+            Topic.entries.forEach { topic ->
+                val metrics = (LocalMetrics.current + listOfNotNull(g?.metric)).distinct().filter { m -> Explain.of(m).let { it.topic == topic && (technical || !it.expert) } }
+                if (metrics.isEmpty()) return@forEach
+                SectionLabel(s(topic.label))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                    metrics.forEach { m ->
+                        val on = g?.metric == m
+                        Text(
+                            metricLabel(m),
+                            style = Type.label,
+                            color = if (on) C.OnAccent else C.Text,
+                            modifier = Modifier.clip(RoundedCornerShape(Radius.chip))
+                                .background(if (on) C.Red else C.Card)
+                                .clickable {
+                                    if (g == null) {
+                                        set { it.add(Gauge(m)) }
+                                        onPicked(page.gauges.size)
+                                    } else set { it.replace(tile, g.copy(metric = m, alarmAbove = null, alarmBelow = null)) }
+                                }
+                                .heightIn(min = Touch.min).padding(horizontal = Space.m, vertical = 14.dp),
+                        )
+                    }
                 }
             }
         }

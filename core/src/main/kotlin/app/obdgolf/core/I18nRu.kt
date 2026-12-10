@@ -379,4 +379,5 @@ internal val RU_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Внешний вид",
     STARTUP to "Автозапуск",
     HELP to "Помощь и устранение неполадок",
+    DASH_ABOUT to "Что это?",
 )

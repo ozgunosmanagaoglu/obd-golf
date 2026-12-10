@@ -379,4 +379,5 @@ internal val FR_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Apparence",
     STARTUP to "Démarrage automatique",
     HELP to "Aide et dépannage",
+    DASH_ABOUT to "Qu'est-ce que c'est ?",
 )

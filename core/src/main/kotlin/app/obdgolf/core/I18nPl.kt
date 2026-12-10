@@ -379,4 +379,5 @@ internal val PL_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Wygląd",
     STARTUP to "Automatyczne uruchamianie",
     HELP to "Pomoc i rozwiązywanie problemów",
+    DASH_ABOUT to "Co to jest?",
 )

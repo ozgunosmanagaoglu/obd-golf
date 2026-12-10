@@ -379,4 +379,5 @@ internal val DE_STRINGS: Map<Str, String> = mapOf(
     APPEARANCE to "Darstellung",
     STARTUP to "Automatisch starten",
     HELP to "Hilfe & Fehlersuche",
+    DASH_ABOUT to "Was ist das?",
 )

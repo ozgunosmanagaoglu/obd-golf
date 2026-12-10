@@ -129,7 +129,7 @@ object Explain {
     }
 
     /** Boost is computed from manifold and outside pressure; normal up to about 1.5 bar over outside. */
-    val boost = Explainer(Topic.ENGINE, Str.INFO_BOOST, expert = true)
+    val boost = Explainer(Topic.ENGINE, Str.INFO_BOOST)
 
     /** True for every PID, so a new PID without an explanation fails the unit test, not the user. */
     fun covers(pid: Pid): Boolean = pid in byPid
