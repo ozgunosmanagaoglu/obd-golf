@@ -1,20 +1,25 @@
 package app.obdgolf.core
 
 /**
- * VW group control units whose identification and coding we read (Faz 4d, read only).
- * [udsTx]/[udsRx] are the CAN ids for UDS (newer units, and some on PQ35); units that do not answer
- * UDS are tried over VW TP2.0 / KWP2000 at [address] instead (most units of a 2004–2013 car).
+ * VW group control units we read (read only).
+ * [address] is the number workshop tools show ("09"). [udsTx]/[udsRx] are the CAN ids for UDS (newer units,
+ * and some on PQ35); units that do not answer UDS are tried over VW TP2.0 / KWP2000 instead.
+ * [tpAddress] is the logical address TP2.0 uses, which is NOT the workshop number: on a Golf Mk6, 0x09 is the
+ * power steering while central electrics is 0x20. Null when we do not know one.
  */
-enum class ControlUnit(val address: Int, val label: Str, val udsTx: Int, val udsRx: Int) {
-    ENGINE(0x01, Str.MB_UNIT_ENGINE, 0x7E0, 0x7E8),
-    GEARBOX(0x02, Str.MB_UNIT_GEARBOX, 0x7E1, 0x7E9),
-    BRAKES(0x03, Str.CU_BRAKES, 0x713, 0x77D),
-    CLIMATE(0x08, Str.MB_UNIT_CLIMATE, 0x746, 0x7B0),
-    CENTRAL_ELECTRICS(0x09, Str.CU_CENTRAL_ELECTRICS, 0x70E, 0x778),
-    AIRBAG(0x15, Str.CU_AIRBAG, 0x715, 0x77F),
-    INSTRUMENTS(0x17, Str.MB_UNIT_INSTRUMENTS, 0x714, 0x77E),
-    GATEWAY(0x19, Str.CU_GATEWAY, 0x710, 0x77A),
-    STEERING(0x44, Str.CU_STEERING, 0x712, 0x77C);
+enum class ControlUnit(val address: Int, val label: Str, val udsTx: Int, val udsRx: Int, val tpAddress: Int?) {
+    ENGINE(0x01, Str.MB_UNIT_ENGINE, 0x7E0, 0x7E8, 0x01),
+    GEARBOX(0x02, Str.MB_UNIT_GEARBOX, 0x7E1, 0x7E9, 0x02),
+    BRAKES(0x03, Str.CU_BRAKES, 0x713, 0x77D, 0x03),
+    CLIMATE(0x08, Str.MB_UNIT_CLIMATE, 0x746, 0x7B0, 0x08),
+    CENTRAL_ELECTRICS(0x09, Str.CU_CENTRAL_ELECTRICS, 0x70E, 0x778, 0x20),
+    PARK_ASSIST(0x10, Str.CU_PARK_ASSIST, 0x70A, 0x774, 0x1D),
+    AIRBAG(0x15, Str.CU_AIRBAG, 0x715, 0x77F, 0x05),
+    STEERING_COLUMN(0x16, Str.CU_STEERING_COLUMN, 0x70C, 0x776, 0x2A),
+    INSTRUMENTS(0x17, Str.MB_UNIT_INSTRUMENTS, 0x714, 0x77E, 0x07),
+    GATEWAY(0x19, Str.CU_GATEWAY, 0x710, 0x77A, 0x1F),
+    STEERING(0x44, Str.CU_STEERING, 0x712, 0x77C, 0x09),
+    RADIO(0x56, Str.CU_RADIO, 0x76C, 0x7D6, null);
 
     /** "09", as VW workshop tools show it. */
     val code: String get() = "%02X".format(address)

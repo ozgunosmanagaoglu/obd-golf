@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.obdgolf.FaultState
 import app.obdgolf.LinkState
+import app.obdgolf.VagScanState
 import app.obdgolf.core.Dtc
 import app.obdgolf.core.DtcKind
 import app.obdgolf.core.DtcSeverity
@@ -48,7 +49,11 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun FaultScreen(state: FaultState, link: LinkState, onRead: () -> Unit, onClear: () -> Unit, onLinkClick: () -> Unit) {
+fun FaultScreen(
+    state: FaultState, link: LinkState, onRead: () -> Unit, onClear: () -> Unit, onLinkClick: () -> Unit,
+    /** The whole-car scan of a VW group car; null when the connected car cannot do it. */
+    vagScan: VagScanState? = null, onVagScan: () -> Unit = {},
+) {
     var confirm by remember { mutableStateOf(false) }
     val connected = link is LinkState.Connected
     val busy = state is FaultState.Busy
@@ -103,7 +108,8 @@ fun FaultScreen(state: FaultState, link: LinkState, onRead: () -> Unit, onClear:
             }
         }
 
-        Hint(s(Str.FAULT_FOOTER))
+        if (vagScan != null) VagScanCard(vagScan, enabled = connected && !busy, onScan = onVagScan)
+        else Hint(s(Str.FAULT_FOOTER))
     }
 
     if (confirm) AlertDialog(
@@ -233,7 +239,7 @@ private fun severityColor(sev: DtcSeverity) = when (sev) {
 
 /** Colour plus words, so the urgency reads without relying on colour alone. */
 @Composable
-private fun SeverityChip(sev: DtcSeverity) {
+internal fun SeverityChip(sev: DtcSeverity) {
     val color = severityColor(sev)
     Text(
         s(sev.label), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold,

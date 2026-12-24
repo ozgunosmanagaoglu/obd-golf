@@ -77,7 +77,7 @@ class Tp20Test {
         val io = Mk6 { unit, group -> if (unit == 2 && group == 11) intArrayOf(0x1A, 0, 65, 0x05, 0x0A, 190, 0x01, 0xC8, 20, 0x10, 0, 0x24) else null }
         val s = ObdSession(io).also { it.initialize() }
         assertTrue(s.supportsMeasuringBlocks)
-        val b = assertNotNull(s.readMeasuringBlock(2, 11))
+        val b = assertNotNull(s.readMeasuringBlock(VagUnit.GEARBOX, 11))
         assertEquals(4, b.values.size)
         assertEquals(65.0, b.values[0].value)
         assertEquals("°C", b.values[0].unit)
@@ -91,27 +91,27 @@ class Tp20Test {
     @Test fun twoReadsInARow(): Unit = runBlocking {
         val io = Mk6 { _, g -> if (g == 1) intArrayOf(0x01, 0xC8, 20) else null }
         val s = ObdSession(io).also { it.initialize() }
-        assertNotNull(s.readMeasuringBlock(1, 1))
-        assertNotNull(s.readMeasuringBlock(1, 1))
+        assertNotNull(s.readMeasuringBlock(VagUnit.ENGINE, 1))
+        assertNotNull(s.readMeasuringBlock(VagUnit.ENGINE, 1))
     }
 
     @Test fun missingGroupIsNull() = runBlocking {
         val io = Mk6 { _, _ -> null }
         val s = ObdSession(io).also { it.initialize() }
-        assertNull(s.readMeasuringBlock(1, 99))
+        assertNull(s.readMeasuringBlock(VagUnit.ENGINE, 99))
         assertFalse(io.sim.raw)
     }
 
     @Test fun missingUnitIsNull() = runBlocking {
         val io = Mk6 { _, _ -> intArrayOf(0x01, 0xC8, 20) }
         val s = ObdSession(io).also { it.initialize() }
-        assertNull(s.readMeasuringBlock(0x08, 1))
+        assertNull(s.readMeasuringBlock(VagUnit.CLIMATE, 1))
         assertFalse(io.sim.raw)
     }
 
     @Test fun demoHasBlocks(): Unit = runBlocking {
         val s = ObdSession(DemoElmIo()).also { it.initialize() }
-        assertEquals(3, s.readMeasuringBlock(0x08, 1)?.values?.size?.minus(1))
-        assertNotNull(s.readMeasuringBlock(0x02, 11))
+        assertEquals(3, s.readMeasuringBlock(VagUnit.CLIMATE, 1)?.values?.size?.minus(1))
+        assertNotNull(s.readMeasuringBlock(VagUnit.GEARBOX, 11))
     }
 }

@@ -17,6 +17,7 @@ Adaptör → `Transport` (Bluetooth, BLE ya da Wi-Fi) → `TransportElmIo` → `
 | `Elm327.kt`, `AdapterCheck.kt`, `ElmLog.kt` | Hata sözcükleri ve protokoller, adaptör güveni, paylaşılan günlük (VIN gizli) |
 | `Pid.kt`, `CarData.kt`, `Vehicle.kt` | Standart PID'ler, anlık değerler, VIN çözme |
 | `BrandProfile.kt`, `BlockValue.kt`, `Tp20.kt`, `UnitInfo.kt` | VW grubu: UDS değerleri, ölçüm blokları, TP2.0, beyin kimlikleri |
+| `VagFault.kt` | VW grubu: bütün beyinlerin arıza hafızasını çözme, VW kodlarının metinleri |
 | `Dtc.kt`, `DtcSeverity.kt`, `Readiness.kt`, `DtcInfo.kt` | Arıza kodları ve açıklamaları; diller `DtcDe.kt` gibi dosyalarda |
 | `Explain.kt` | Değerin sade açıklaması ve normal aralığı |
 | `DashboardLayout.kt`, `DashboardGrid.kt` | Gösterge düzeni, kaydı ve yerleşimi |
@@ -32,12 +33,13 @@ Adaptör → `Transport` (Bluetooth, BLE ya da Wi-Fi) → `TransportElmIo` → `
 | `LinkService.kt`, `BootReceiver.kt`, `DriveStore.kt` | Arka planda bağlı kalma, araçla açılma, sürüş dosyaları |
 | `bt/`, `ble/`, `wifi/` | Üç bağlantı türü |
 | `ui/Dashboard.kt`, `ui/Gauges.kt` | Gösterge paneli ve çizimi |
-| `ui/DetailsScreen.kt`, `ui/FaultScreen.kt`, `ui/HistoryScreen.kt`, `ui/Screens.kt` | Veriler, arıza, geçmiş, bağlantı ve ayarlar |
+| `ui/DetailsScreen.kt`, `ui/FaultScreen.kt`, `ui/VagScanCard.kt`, `ui/HistoryScreen.kt`, `ui/Screens.kt` | Veriler, arıza, geçmiş, bağlantı ve ayarlar |
 | `ui/Theme.kt` | Renk, yazı ve boşluk değişkenleri |
 
 ## Nerede değiştirilir
 - **Yeni PID:** `Pid.kt`, `Explain.kt`, `I18n.kt` ve bütün çeviri dosyaları.
 - **Yeni metin:** `Str` içine İngilizcesi, sonra bütün `I18n*.kt` dosyaları. Ekranda `s(Str.X)`.
+- **Yeni VW arıza metni:** `VagFault.kt` içindeki `TEXTS`, `I18n.kt` (`VF_`) ve bütün çeviri dosyaları.
 - **Yeni marka değeri:** `BrandProfile.kt` (yalnızca mantıklı aralıkta gelen değer gösterilir).
 - **Yeni ekran:** `docs/DESIGN.md` kuralları ve `app/src/test/java/app/obdgolf/ScreenshotTest.kt`.
 
@@ -61,6 +63,8 @@ CI (`.github/workflows/build.yml`) hepsini çalıştırır. `main`'e her birleş
 - 2026-12-22: `app/debug.keystore` bilerek repoda; yeni APK eskisinin üstüne kurulsun diye. Play yükleme anahtarı yalnızca GitHub Secrets'ta durur, repoya girmez.
 - 2026-12-22: Kod paketi `app.obdgolf`, uygulama kimliği `app.revora`. Fark bilerek.
 - Golf Mk6 gibi eski VW'ler UDS yağ sıcaklığına çoğunlukla cevap vermez; değer ölçüm bloğundan gelir.
+- 2026-12-24: TP2.0 mantıksal adresi VCDS numarası değildir (Mk6'da merkezi elektrik 09 → 0x20, direksiyon 44 → 0x09); `ControlUnit.tpAddress` kullan. Gösterge, airbag ve klimanın adresleri doğrulanmadı, Mk6'da bunlar zaten UDS konuşur.
+- 2026-12-24: VW arıza taraması gerçek arabada henüz denenmedi. Okunamayan cevap asla "arıza yok" gösterilmez.
 
 ## Bu dosya nasıl güncel kalır
 - İşe başlarken önce bunu oku, sonra yalnızca haritanın gösterdiği dosyaları aç. Bütün kodu baştan okuma.

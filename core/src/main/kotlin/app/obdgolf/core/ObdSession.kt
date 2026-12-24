@@ -224,7 +224,7 @@ class ObdSession(
                 lastBlocksMs = now
                 for ((key, values) in blocks.groupBy { it.unit to it.group }) {
                     val block = try {
-                        readMeasuringBlock(key.first.address, key.second)
+                        readMeasuringBlock(key.first, key.second)
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -292,9 +292,9 @@ class ObdSession(
      * Reads one measuring block over VW TP2.0. Holds the adapter for the whole read (about a second),
      * so live values pause meanwhile, and leaves the adapter in normal OBD mode. Null when the unit or group does not answer.
      */
-    suspend fun readMeasuringBlock(unit: Int, group: Int): MeasuringBlock? {
+    suspend fun readMeasuringBlock(unit: VagUnit, group: Int): MeasuringBlock? {
         if (!supportsMeasuringBlocks) return null
-        return lock.withLock { Tp20Channel(io, homeHeader).readBlock(unit, group) }
+        return lock.withLock { Tp20Channel(io, homeHeader).readBlock(unit.tpAddress, group) }?.copy(unit = unit.address)
     }
 
     /**
@@ -305,27 +305,57 @@ class ObdSession(
     suspend fun readUnitInfo(unit: ControlUnit): UnitInfo? {
         if (!supportsMeasuringBlocks) return null
         return lock.withLock {
-            readUds(unit) ?: Tp20Channel(io, homeHeader).readIdentification(unit.address)?.let { UnitIdent.kwp(unit, it) }
+            readUds(unit) ?: unit.tpAddress?.let { Tp20Channel(io, homeHeader).readIdentification(it) }?.let { UnitIdent.kwp(unit, it) }
         }
     }
 
-    private suspend fun readUds(unit: ControlUnit): UnitInfo? {
-        suspend fun send(cmd: String, timeoutMs: Long = 1_000) = try { io.exchange(cmd, timeoutMs) } catch (_: ElmTimeoutException) { "" }
+    /** The speed right now, km/h; null when the car does not answer it. */
+    suspend fun readSpeed(): Double? = try {
+        ElmParser.parsePid(Pid.SPEED, ask(Pid.SPEED.command))
+    } catch (_: ElmTimeoutException) {
+        null
+    }
+
+    /**
+     * Stored fault codes of one VW group control unit, read only: UDS first, then KWP2000 over TP2.0.
+     * Holds the adapter meanwhile and leaves it in normal OBD mode. Null when the unit does not answer either way.
+     */
+    suspend fun readUnitFaults(unit: ControlUnit): UnitFaults? {
+        if (!supportsMeasuringBlocks) return null
+        return lock.withLock {
+            val uds = inUds(unit) { send ->
+                var raw = send(VagFaults.UDS_REQUEST)
+                if (VagFaults.udsPending(raw)) raw = send(VagFaults.UDS_REQUEST)
+                VagFaults.parseUds(unit, raw)
+            }
+            if (uds?.faults != null) return@withLock uds
+            // Some units answer standard OBD on their UDS id but keep their own fault memory on TP2.0.
+            unit.tpAddress?.let { Tp20Channel(io, homeHeader).readFaults(it) }?.let { VagFaults.parseKwp(unit, it) } ?: uds
+        }
+    }
+
+    private suspend fun readUds(unit: ControlUnit): UnitInfo? = inUds(unit) { send ->
+        suspend fun did(id: String) = UnitIdent.udsData(id, send("22$id"))
+        val part = did(UnitIdent.DID_PART) ?: return@inUds null
+        UnitInfo(
+            unit, UnitInfo.Protocol.UDS,
+            partNumber = UnitIdent.ascii(part),
+            softwareVersion = UnitIdent.ascii(did(UnitIdent.DID_SOFTWARE)),
+            hardwareNumber = UnitIdent.ascii(did(UnitIdent.DID_HARDWARE)),
+            systemName = UnitIdent.ascii(did(UnitIdent.DID_NAME)),
+            coding = did(UnitIdent.DID_CODING)?.toList()?.takeIf { it.isNotEmpty() },
+        )
+    }
+
+    /** Points the adapter at [unit]'s UDS ids for [block], then back to normal. A timeout reads as an empty reply. */
+    private suspend fun <T> inUds(unit: ControlUnit, block: suspend (send: suspend (String) -> String) -> T): T {
+        suspend fun send(cmd: String) = try { io.exchange(cmd, 1_000) } catch (_: ElmTimeoutException) { "" }
         val tx = "%03X".format(unit.udsTx)
         val rx = "%03X".format(unit.udsRx)
         try {
             // Answers come from rx; long replies need flow control frames sent to tx (not to rx - 8, the ELM default).
             for (c in listOf("ATSH$tx", "ATCRA$rx", "ATFCSH$tx", "ATFCSD300000", "ATFCSM1")) send(c)
-            suspend fun did(id: String) = UnitIdent.udsData(id, send("22$id"))
-            val part = did(UnitIdent.DID_PART) ?: return null
-            return UnitInfo(
-                unit, UnitInfo.Protocol.UDS,
-                partNumber = UnitIdent.ascii(part),
-                softwareVersion = UnitIdent.ascii(did(UnitIdent.DID_SOFTWARE)),
-                hardwareNumber = UnitIdent.ascii(did(UnitIdent.DID_HARDWARE)),
-                systemName = UnitIdent.ascii(did(UnitIdent.DID_NAME)),
-                coding = did(UnitIdent.DID_CODING)?.toList()?.takeIf { it.isNotEmpty() },
-            )
+            return block { send(it) }
         } finally {
             for (c in listOf("ATFCSM0", "ATCRA", "ATSH$homeHeader")) send(c)
         }

@@ -275,6 +275,7 @@ private fun MainContent(vm: ObdViewModel, onConnect: (PairedDevice) -> Unit, onG
     val measuring by vm.measuring.collectAsState()
     val block by vm.block.collectAsState()
     val controlUnits by vm.controlUnits.collectAsState()
+    val vagScan by vm.vagScan.collectAsState()
     val permissionMissing by vm.permissionMissing.collectAsState()
     val wifiAddress by vm.wifiAddress.collectAsState()
     val vehicle by vm.vehicle.collectAsState()
@@ -322,6 +323,9 @@ private fun MainContent(vm: ObdViewModel, onConnect: (PairedDevice) -> Unit, onG
                     onRead = vm::readFaults,
                     onClear = vm::clearFaults,
                     onLinkClick = { tab = Tab.Connect },
+                    // An error stays visible after the link drops, so the scan does not just vanish.
+                    vagScan = vagScan.takeIf { (measuring && link is LinkState.Connected) || it is VagScanState.Error },
+                    onVagScan = vm::scanUnits,
                 )
                 Tab.History -> HistoryScreen(drives, onDelete = vm::deleteDrive)
                 Tab.Connect -> ConnectScreen(

@@ -21,7 +21,7 @@ class DemoElmIo(private val clock: () -> Long = System::currentTimeMillis) : Elm
     private var header = "7DF"
 
     // Older VW cars: engine, DSG and climate measuring blocks over TP2.0.
-    private val tp20 = Tp20Sim(setOf(0x01, 0x02, 0x08), { unit, group -> demoBlock(unit, group) }, ::demoIdent)
+    private val tp20 = Tp20Sim(setOf(0x01, 0x02, 0x03, 0x08, 0x1F, 0x20), { unit, group -> demoBlock(unit, group) }, ::demoIdent, ::demoFaults)
 
     /** KWP2000 identification like a PQ35 car: part number, then component name and version. */
     private fun demoIdent(unit: Int): IntArray? = when (unit) {
@@ -29,6 +29,14 @@ class DemoElmIo(private val clock: () -> Long = System::currentTimeMillis) : Elm
         0x02 -> ascii("02E300042C  ") + intArrayOf(0x00, 0x02) + ascii("GSG DSG       5404")
         0x08 -> ascii("1K0907044CA ") + intArrayOf(0x00, 0x00) + ascii("Climatronic   0510")
         else -> null
+    }
+
+    /** Fault memory like a real Golf Mk6: a dipped-beam bulb now, a radio dropout from the past. */
+    private fun demoFaults(unit: Int): IntArray? = when (unit) {
+        0x01 -> if (faults) intArrayOf(0x02, 0x99, 0x60, 0x03, 0x01, 0x60) else intArrayOf()
+        0x20 -> intArrayOf(0x03, 0xD2, 0x6C) // 00978, electrical fault, present
+        0x1F -> intArrayOf(0x05, 0x18, 0x24) // 01304, no signal, past
+        else -> intArrayOf()
     }
 
     private fun ascii(text: String) = text.map { it.code }.toIntArray()
