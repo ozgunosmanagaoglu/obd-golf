@@ -1,6 +1,7 @@
 package app.obdgolf
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import app.obdgolf.bt.PairedDevice
 import app.obdgolf.core.CarData
 import app.obdgolf.core.ControlUnit
 import app.obdgolf.core.UnitInfo
+import app.obdgolf.core.VagFaults
 import app.obdgolf.core.Dashboard
 import app.obdgolf.core.Metric
 import app.obdgolf.core.Preset
@@ -48,6 +50,7 @@ import app.obdgolf.ui.DashboardScreen
 import app.obdgolf.ui.DetailsScreen
 import app.obdgolf.ui.DriveAnalysisCard
 import app.obdgolf.ui.FaultScreen
+import app.obdgolf.ui.VagScanCard
 import app.obdgolf.ui.LocalStrings
 import app.obdgolf.ui.LocalUnits
 import app.obdgolf.ui.ObdTheme
@@ -191,6 +194,27 @@ abstract class ScreenshotTest(private val device: String, private val lang: Lang
         // Codes just cleared: catalyst, EVAP and O2 sensor tests not complete yet.
         val report = FaultReport(MilStatus(milOn = false, dtcCount = 0), emptyList(), null, 0L, Readiness.parse("4101000765 25"))
         AppFrame(Tab.Faults, {}) { FaultScreen(FaultState.Ready(report), link, {}, {}, {}) }
+    }
+
+    private val vagScan = VagScanState.Done(listOf(
+        VagFaults.parseKwp(ControlUnit.ENGINE, intArrayOf(0x58, 0)),
+        VagFaults.parseKwp(ControlUnit.BRAKES, intArrayOf(0x58, 1, 0x05, 0x22, 0x64)),
+        VagFaults.parseKwp(ControlUnit.CENTRAL_ELECTRICS, intArrayOf(0x58, 1, 0x03, 0xD2, 0x6C)),
+        VagFaults.parseKwp(ControlUnit.STEERING_COLUMN, intArrayOf(0x7F, 0x18, 0x11)),
+        VagFaults.parseKwp(ControlUnit.GATEWAY, intArrayOf(0x58, 2, 0x05, 0x18, 0x24, 0x01, 0xD9, 0x64)),
+    ))
+
+    /** The card alone, since on the Faults screen it starts below the fold. */
+    @Test fun vagScanResult() = shot("3-vag-scan") {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { VagScanCard(vagScan, true) {} }
+    }
+    @Test fun vagScanBigFont() = shot("3-vag-scan-font-1.3x", fontScale = 1.3f) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            VagScanCard(VagScanState.Reading(ControlUnit.CENTRAL_ELECTRICS, 4, 12, vagScan.found.takeLast(1)), true) {}
+        }
+    }
+    @Test fun faultsVag() = shot("3-faults-vag") {
+        AppFrame(Tab.Faults, {}) { FaultScreen(FaultState.Idle, link, {}, {}, {}, VagScanState.Idle) }
     }
 
     @Test fun driveAnalysis() = shot("5-drive-analysis") {

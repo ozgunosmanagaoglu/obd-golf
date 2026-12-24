@@ -50,6 +50,8 @@ object Tp20 {
 
     const val PARAMS = "A00F8AFF32FF"
     const val DISCONNECT = "A8"
+    /** Channel test: keeps the channel open, and gives a busy unit time to answer. */
+    const val KEEP_ALIVE = "A3"
     fun ack(seq: Int) = "%02X".format(0xB0 or ((seq + 1) and 0x0F))
 
     /** Splits one KWP message into data frames, starting at [seq]; the last one asks for an ACK. */
@@ -60,6 +62,32 @@ object Tp20 {
             val op = if (i == chunks.lastIndex) 0x10 else 0x20
             "%02X".format(op or ((seq + i) and 0x0F)) + hex(chunk.toIntArray())
         }
+    }
+
+    /**
+     * The first whole answer in [frames], skipping "7F xx 78" (the unit is busy and will answer later).
+     * Null while the answer is not complete.
+     */
+    fun answer(frames: List<Frame>): IntArray? {
+        val part = mutableListOf<Frame>()
+        for (f in frames.filter { it.isData }) {
+            part += f
+            if (!f.isLast) continue
+            val message = reassemble(part)
+            part.clear()
+            if (message != null && !isPending(message)) return message
+        }
+        return null
+    }
+
+    private fun isPending(m: IntArray) = m.size == 3 && m[0] == 0x7F && m[2] == 0x78
+
+    /** True when the unit said "busy, answer follows" as its latest whole message. */
+    fun isPending(frames: List<Frame>): Boolean {
+        val data = frames.filter { it.isData }
+        val last = data.lastOrNull()?.takeIf { it.isLast } ?: return false
+        val before = data.dropLast(1).takeLastWhile { !it.isLast }
+        return reassemble(before + last)?.let(::isPending) == true
     }
 
     /** Puts one message back together from the unit's data frames. Null until the last frame is in. */
@@ -124,12 +152,12 @@ object MeasuringBlocks {
     }
 }
 
-/** Well-known TP2.0 unit addresses. */
-enum class VagUnit(val address: Int, val label: Str) {
-    ENGINE(0x01, Str.MB_UNIT_ENGINE),
-    GEARBOX(0x02, Str.MB_UNIT_GEARBOX),
-    CLIMATE(0x08, Str.MB_UNIT_CLIMATE),
-    INSTRUMENTS(0x17, Str.MB_UNIT_INSTRUMENTS),
+/** Units offered for measuring blocks. [tpAddress]: see [ControlUnit.tpAddress]. */
+enum class VagUnit(val address: Int, val label: Str, val tpAddress: Int) {
+    ENGINE(0x01, Str.MB_UNIT_ENGINE, 0x01),
+    GEARBOX(0x02, Str.MB_UNIT_GEARBOX, 0x02),
+    CLIMATE(0x08, Str.MB_UNIT_CLIMATE, 0x08),
+    INSTRUMENTS(0x17, Str.MB_UNIT_INSTRUMENTS, 0x07),
 }
 
 /**
@@ -147,6 +175,10 @@ internal class Tp20Channel(private val io: ElmIo, private val homeHeader: String
     /** The reply to "1A 9B" (VW identification: part number, component name, coding), or null. */
     suspend fun readIdentification(unit: Int): IntArray? =
         inSession(unit) { request -> request(intArrayOf(0x1A, 0x9B))?.takeIf { it.firstOrNull() == 0x5A } }
+
+    /** The reply to "18 02 FF 00" (all stored fault codes). Null when the unit is not there, empty when it did not answer this. */
+    suspend fun readFaults(unit: Int): IntArray? =
+        inSession(unit) { request -> request(intArrayOf(0x18, 0x02, 0xFF, 0x00)) ?: intArrayOf() }
 
     private suspend fun <T> inSession(unit: Int, block: suspend (request: suspend (IntArray) -> IntArray?) -> T?): T? {
         try {
@@ -169,16 +201,19 @@ internal class Tp20Channel(private val io: ElmIo, private val homeHeader: String
                     mySeq = (mySeq + 1) and 0x0F
                 }
                 val acked = mutableListOf<Tp20.Frame>()
-                repeat(3) {
-                    val needAck = got.lastOrNull { it.isData && it.wantsAck && it !in acked }
-                    if (needAck != null) {
-                        acked += needAck
+                var acks = 0
+                var waits = 0
+                while (true) {
+                    val needAck = got.lastOrNull { it.isData && it.wantsAck && acked.none { a -> a === it } }
+                    if (needAck != null && acks++ < 8) {
+                        acked += got.filter { it.isData && it.wantsAck }
                         got += fromUnit(Tp20.ack(needAck.seq), 500)
+                        continue
                     }
-                    Tp20.reassemble(got)?.let { return it }
-                    if (needAck == null) return null
+                    Tp20.answer(got)?.let { return it }
+                    if (!Tp20.isPending(got) || waits++ >= 10) return null
+                    got += fromUnit(Tp20.KEEP_ALIVE, 500)
                 }
-                return Tp20.reassemble(got)
             }
 
             val session = request(intArrayOf(0x10, 0x89)) ?: return null

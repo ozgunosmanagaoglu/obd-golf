@@ -16,6 +16,7 @@ import app.obdgolf.bt.PairedDevice
 import app.obdgolf.core.AdapterCheck
 import app.obdgolf.core.CarData
 import app.obdgolf.core.ControlUnit
+import app.obdgolf.core.UnitFaults
 import app.obdgolf.core.UnitInfo
 import app.obdgolf.core.DemoElmIo
 import app.obdgolf.core.Drive
@@ -51,6 +52,7 @@ import app.obdgolf.core.MetricHistory
 import app.obdgolf.ui.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Link name of the built-in demo adapter (shown as is in every language). */
@@ -77,6 +79,14 @@ sealed interface UnitsState {
     data object Idle : UnitsState
     data class Reading(val current: ControlUnit, val found: List<UnitInfo>) : UnitsState
     data class Done(val found: List<UnitInfo>) : UnitsState
+}
+
+/** Fault memory of every control unit of a VW group car (read only). */
+sealed interface VagScanState {
+    data object Idle : VagScanState
+    data class Reading(val current: ControlUnit, val index: Int, val total: Int, val found: List<UnitFaults>) : VagScanState
+    data class Done(val found: List<UnitFaults>) : VagScanState
+    data class Error(val message: Msg) : VagScanState
 }
 
 sealed interface FaultState {
@@ -225,6 +235,44 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private val _vagScan = MutableStateFlow<VagScanState>(VagScanState.Idle)
+    val vagScan: StateFlow<VagScanState> = _vagScan.asStateFlow()
+    private var vagScanJob: Job? = null
+
+    /**
+     * Reads the fault memory of every known control unit. Only while the car stands still: it opens a
+     * diagnostic session with units such as the brakes and steering, which has no place in a moving car.
+     */
+    fun scanUnits() {
+        val s = session.takeIf { _link.value is LinkState.Connected && _measuring.value } ?: return
+        if (_vagScan.value is VagScanState.Reading) return
+        vagScanJob = viewModelScope.launch {
+            val found = mutableListOf<UnitFaults>()
+            log.note("Reading faults of all control units (read only)")
+            val units = ControlUnit.entries
+            for ((i, u) in units.withIndex()) {
+                _vagScan.value = VagScanState.Reading(u, i, units.size, found.toList())
+                val result = try {
+                    // Asked fresh before every unit: live values lag behind during a scan.
+                    if ((s.readSpeed() ?: 0.0) > 0) {
+                        _vagScan.value = VagScanState.Error(Msg.of(Str.VS_STOP_CAR))
+                        return@launch
+                    }
+                    s.readUnitFaults(u)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The link itself failed: a partial list would look like a finished scan.
+                    log.add(ElmLog.Kind.ERROR, "Unit ${u.code}: ${e.message ?: e.javaClass.simpleName}")
+                    if (isActive) _vagScan.value = VagScanState.Error(Msg.of(Str.READ_FAILED, e.toMsg()))
+                    return@launch
+                }
+                result?.let { found += it; log.note(it.logLine()) }
+            }
+            _vagScan.value = VagScanState.Done(found)
+        }
+    }
+
     fun readBlock(unit: VagUnit, group: Int) {
         val s = session.takeIf { _link.value is LinkState.Connected && _measuring.value } ?: return
         if (_block.value is BlockState.Busy) return
@@ -232,7 +280,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
             _block.value = BlockState.Busy
             _block.value = try {
                 log.note("Measuring block: unit %02X group %03d".format(unit.address, group))
-                s.readMeasuringBlock(unit.address, group)?.let { BlockState.Ready(it) } ?: BlockState.NoAnswer
+                s.readMeasuringBlock(unit, group)?.let { BlockState.Ready(it) } ?: BlockState.NoAnswer
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -507,6 +555,8 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         _measuring.value = false
         _block.value = BlockState.Idle
         _controlUnits.value = UnitsState.Idle
+        vagScanJob?.cancel()
+        _vagScan.value = VagScanState.Idle
     }
 
     private fun startDemo() = start(DEMO) { DemoElmIo() }
@@ -561,6 +611,8 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: Exception) {
                     log.add(ElmLog.Kind.ERROR, e.message ?: e.javaClass.simpleName)
                     _measuring.value = false
+                    vagScanJob?.cancel()
+                    if (_vagScan.value is VagScanState.Reading) _vagScan.value = VagScanState.Error(e.toMsg())
                     session?.close()
                     session = null
                     saveDrive(recorder?.finish())
